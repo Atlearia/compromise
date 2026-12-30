@@ -118,14 +118,15 @@ const parseExplicit = function (doc, context) {
       year: context.today.year(),
     }
     let unit = new CalendarDate(obj, null, context)
-    // assume 'feb' in the future
-    if (unit.d.month() < context.today.month()) {
-      obj.year += 1
+    // 'since june 5th' looks back, including when today is earlier in june
+    const step = context.preferPast ? -1 : 1
+    if (context.preferPast ? unit.d.isAfter(context.today) : unit.d.month() < context.today.month()) {
+      obj.year += step
       unit = new CalendarDate(obj, null, context)
     }
-    // 'february 29' - the next leap year, within reason
+    // 'february 29' - the nearest leap year, within reason
     for (let i = 0; i < 4 && unit.d.isValid() === false; i += 1) {
-      obj.year += 1
+      obj.year += step
       unit = new CalendarDate(obj, null, context)
     }
     if (unit.d.isValid() === true) {

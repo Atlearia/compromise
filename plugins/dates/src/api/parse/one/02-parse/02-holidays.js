@@ -20,8 +20,10 @@ const parseHoliday = function (doc, context) {
   const str = m.groups('holiday').text('reduced').replace(/'s\b/g, 's')
   let s = spacetimeHoliday(str, year, context.timezone)
   if (s !== null) {
-    // no explicit year given - assume the holiday is in the future
-    if (!hasYear && s.isBefore(context.today.startOf('day'))) {
+    // Recalculate moving holidays in the right year for 'since easter'.
+    if (!hasYear && context.preferPast && s.isAfter(context.today)) {
+      s = spacetimeHoliday(str, year - 1, context.timezone)
+    } else if (!hasYear && !context.preferPast && s.isBefore(context.today.startOf('day'))) {
       s = spacetimeHoliday(str, year + 1, context.timezone)
     }
     unit = new Holiday(s, null, context)

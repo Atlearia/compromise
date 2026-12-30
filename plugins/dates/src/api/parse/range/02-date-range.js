@@ -1,6 +1,6 @@
 import parseDate from '../one/index.js'
 import reverseMaybe from './_reverse.js'
-import { Month, Year, CalendarDate, Moment } from '../one/units/index.js'
+import { Month, Year, CalendarDate, Moment, Quarter, Season } from '../one/units/index.js'
 
 const clockUnits = /^(hour|minute|second|hr|min|sec)s?$/
 
@@ -413,11 +413,18 @@ export default [
     match: '^since #Date+',
     desc: 'since 2020',
     parse: (m, context) => {
-      const from = parseDate(m.not('^since'), context)
+      const date = m.not('^since')
+      const preferPast = !date.has('(#Year|year|next|coming|upcoming|last|past|previous|tomorrow)')
+      const from = parseDate(date, { ...context, preferPast })
       if (from) {
+        const start = from.start()
+        const recurring = start.isWeekDay || start instanceof Month || start instanceof Quarter || start instanceof Season
+        if (preferPast && recurring && start.d.isAfter(context.today.endOf('day'))) {
+          start.last()
+        }
         const end = new CalendarDate(context.today, null, context)
         return {
-          start: from.start(),
+          start,
           end: end.end(),
         }
       }
